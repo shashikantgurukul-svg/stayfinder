@@ -1,0 +1,92 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  gateway:
+    build: .
+    command: node services/gateway/index.js
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AUTH_SERVICE_URL: http://auth:4101
+      LISTING_SERVICE_URL: http://listings:4102
+      BOOKING_SERVICE_URL: http://bookings:4103
+      PAYMENT_SERVICE_URL: http://payments:4104
+    ports:
+      - "10000:10000"
+    depends_on:
+      auth:
+        condition: service_started
+      listings:
+        condition: service_started
+      bookings:
+        condition: service_started
+      payments:
+        condition: service_started
+
+  auth:
+    build: .
+    command: node services/auth/index.js
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 4101
+      MONGODB_URI: ${ATLAS_MONGODB_URI:-mongodb://mongo:27017/stayfinder}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  listings:
+    build: .
+    command: node services/listings/index.js
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 4102
+      MONGODB_URI: ${ATLAS_MONGODB_URI:-mongodb://mongo:27017/stayfinder}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  bookings:
+    build: .
+    command: node services/bookings/index.js
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 4103
+      MONGODB_URI: ${ATLAS_MONGODB_URI:-mongodb://mongo:27017/stayfinder}
+      LISTING_SERVICE_URL: http://listings:4102
+      PAYMENT_SERVICE_URL: http://payments:4104
+    depends_on:
+      mongo:
+        condition: service_healthy
+      listings:
+        condition: service_started
+      payments:
+        condition: service_started
+
+  payments:
+    build: .
+    command: node services/payments/index.js
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 4104
+      MONGODB_URI: ${ATLAS_MONGODB_URI:-mongodb://mongo:27017/stayfinder}
+      BOOKING_SERVICE_URL: http://bookings:4103
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

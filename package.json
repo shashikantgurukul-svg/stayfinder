@@ -1,0 +1,27 @@
+{
+  "name": "stayfinder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A MongoDB-backed stays microservices application with Razorpay test checkout.",
+  "scripts": {
+    "start": "node services/gateway/index.js",
+    "dev": "node --watch services/gateway/index.js",
+    "dev:frontend": "vite --config vite.config.js --host 0.0.0.0",
+    "build": "vite build --config vite.config.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.4",
+    "vite": "^7.1.12",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.19.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

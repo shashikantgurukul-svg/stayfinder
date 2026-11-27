@@ -1,0 +1,92 @@
+envVarGroups:
+  - name: stayfinder-secrets
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SERVICE_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+
+  - name: stayfinder-payment-secrets
+    envVars:
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+
+services:
+  - type: web
+    name: stayfinder-gateway
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node services/gateway/index.js
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: stayfinder-secrets
+      - key: AUTH_SERVICE_HOST
+        fromService:
+          type: web
+          name: stayfinder-auth
+          property: host
+      - key: LISTING_SERVICE_HOST
+        fromService:
+          type: web
+          name: stayfinder-listings
+          property: host
+      - key: BOOKING_SERVICE_HOST
+        fromService:
+          type: web
+          name: stayfinder-bookings
+          property: host
+      - key: PAYMENT_SERVICE_HOST
+        value: stayfinder-payments.onrender.com
+  - type: web
+    name: stayfinder-auth
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node services/auth/index.js
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: stayfinder-secrets
+  - type: web
+    name: stayfinder-listings
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node services/listings/index.js
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: stayfinder-secrets
+  - type: web
+    name: stayfinder-bookings
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node services/bookings/index.js
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: stayfinder-secrets
+      - key: LISTING_SERVICE_HOST
+        fromService:
+          type: web
+          name: stayfinder-listings
+          property: host
+      - key: PAYMENT_SERVICE_HOST
+        value: stayfinder-payments.onrender.com
+  - type: web
+    name: stayfinder-payments
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node services/payments/index.js
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: stayfinder-secrets
+      - fromGroup: stayfinder-payment-secrets
+      - key: BOOKING_SERVICE_HOST
+        value: stayfinder-bookings.onrender.com
