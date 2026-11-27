@@ -22,7 +22,7 @@ services:
     name: stayfinder-gateway
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build && npm prune --omit=dev
     startCommand: node services/gateway/index.js
     healthCheckPath: /health
     envVars:
